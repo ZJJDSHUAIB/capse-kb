@@ -27,7 +27,6 @@ from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-DB = ROOT / "data" / "processed" / "capse.db"
 OUT = ROOT / "docs" / "第10课_位置敏感性.txt"
 REPS = 6
 K = 5

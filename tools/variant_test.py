@@ -64,7 +64,6 @@ from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 sys.path.insert(0, str(Path(__file__).parent))
 
 TSV  = ROOT / "docs" / "检索变体.tsv"
-DB   = ROOT / "data" / "processed" / "capse.db"
 VEC  = ROOT / "data" / "processed" / "capse_vectors.npz"
 
 K   = 5          # ★ 系统实际生效的 k(ask.py 里传的 5)

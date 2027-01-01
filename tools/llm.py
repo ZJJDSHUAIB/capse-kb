@@ -27,20 +27,22 @@ r"""
 import os, json, urllib.request, urllib.error
 from pathlib import Path
 
-ENV = Path(__file__).resolve().parent.parent / ".env"
-TIMEOUT = 60
+from config import (
+    ENV_PATH,
+    LLM_TIMEOUT_SECONDS,
+    load_env,
+    llm_base,
+    llm_key,
+    llm_model,
+)
+
+ENV = ENV_PATH
+TIMEOUT = LLM_TIMEOUT_SECONDS
 
 
 def _load_env(path=ENV):
-    """读 .env 到环境变量。四行,不需要 python-dotenv。"""
-    if not path.exists():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        os.environ.setdefault(k.strip(), v.strip())
+    """读 .env 到环境变量。实现集中在 config.load_env,这里保留旧名字。"""
+    load_env(path)
 
 
 class LLMError(RuntimeError):
@@ -75,8 +77,7 @@ def 清零():
 
 def chat(prompt, system=None, max_tokens=300, temperature=0):
     """发一次对话请求,返回模型回复的纯文本。"""
-    _load_env()
-    key = os.environ.get("CAPSE_LLM_KEY")
+    key = llm_key()
     if not key:
         raise LLMError("没读到 CAPSE_LLM_KEY —— 检查 .env 在不在,或 .env.example 有没有被复制成 .env")
     #  ═══ ★★★ 2026-09-22 加这道守卫 —— 实测踩到,而且报错完全误导 ═══
@@ -106,14 +107,14 @@ def chat(prompt, system=None, max_tokens=300, temperature=0):
     msgs = ([{"role": "system", "content": system}] if system else []) + \
            [{"role": "user", "content": prompt}]
     body = json.dumps({
-        "model": os.environ.get("CAPSE_LLM_MODEL", "deepseek-chat"),
+        "model": llm_model(),
         "messages": msgs,
         "temperature": temperature,
         "max_tokens": max_tokens,
     }).encode("utf-8")
 
     req = urllib.request.Request(
-        os.environ.get("CAPSE_LLM_BASE", "https://api.deepseek.com") + "/chat/completions",
+        llm_base() + "/chat/completions",
         data=body,
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
     )

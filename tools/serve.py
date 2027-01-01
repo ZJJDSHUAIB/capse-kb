@@ -33,10 +33,10 @@ from urllib.parse import urlparse
 sys.path.insert(0, str(Path(__file__).parent))
 from paths import DB, PROCESSED
 
-_锁 = threading.Lock()
-_智能体 = None
-_con = None
+_表锁 = threading.Lock()
+_会话们 = {}            #  会话id → (智能体, 该会话自己的锁, 该会话自己的连接)
 _会话模式 = ""          #  ★ 给页面看的那一句话:这次是存盘还是内存
+_存档 = None
 
 
 #  ══════════════════════════════════════════════════════════════════
@@ -55,7 +55,7 @@ _会话模式 = ""          #  ★ 给页面看的那一句话:这次是存盘�
 会话存档 = PROCESSED / "会话存档.db"
 
 
-def _建智能体(con):
+def _建智能体(con, 会话id):
     """返回 (智能体, 给页面看的一句话)。★ 那一句话是【必须】的。
 
     ══════════════════════════════════════════════════════════════════
@@ -79,25 +79,38 @@ def _建智能体(con):
           只是【不再承担服务】。★ 而"对照"和"上线"本来就是两件事。
     """
     from agent import 智能体
-    from 会话存档 import 存盘
-    from paths import DB as _DB
-    from pathlib import Path as _P
-    存 = 存盘(_P(_DB).parent / "会话存档.db")
-    return (智能体(con, 存档=存, 会话id="网页"),
+    return (智能体(con, 存档=_存档, 会话id=会话id),
             "★ 会话会存盘 —— 关掉页面再打开,还能接着问上一句的话题")
 
 
 # ══════════════════════════════════════════════════════════════════
 #  后端:一句话进去,一个"过程"出来
 # ══════════════════════════════════════════════════════════════════
-def 问(q):
+def _拿会话(会话id):
+    """Return this browser session's agent and its private lock.
+
+    serve_api.py already isolates sessions. The stdlib server used to share
+    one agent behind a global lock, so two browsers silently shared memory.
+    """
+    global _会话模式, _存档
+    from db import connect
+    from 会话存档 import 存盘
+
+    with _表锁:
+        if _存档 is None:
+            _存档 = 存盘(会话存档)
+        if 会话id not in _会话们:
+            con = connect(DB, check_same_thread=False)
+            智能体, _会话模式 = _建智能体(con, 会话id)
+            _会话们[会话id] = (智能体, threading.Lock(), con)
+        return _会话们[会话id][:2]
+
+
+def 问(q, 会话id="网页"):
     """把 智能体.问() 的结果转成【页面能显示的形状】。"""
-    global _智能体, _con, _会话模式
-    with _锁:
-        if _智能体 is None:
-            _con = sqlite3.connect(DB, check_same_thread=False)
-            _智能体, _会话模式 = _建智能体(_con)
-        r = _智能体.问(q)
+    智能体, 锁 = _拿会话(会话id)
+    with 锁:
+        r = 智能体.问(q)
 
     if r["结局"] == "反问":
         return {"结局": "反问", "反问": r["反问"], "问": q,
@@ -295,17 +308,33 @@ $('#q').onkeydown=e=>{if(e.key==='Enter')问();};
 
 
 class 处理(BaseHTTPRequestHandler):
-    def _发(self, code, body, ctype="text/html; charset=utf-8"):
+    def _会话id(self):
+        cookie = self.headers.get("Cookie") or ""
+        for part in cookie.split(";"):
+            name, _, value = part.strip().partition("=")
+            if name == "capse_sid" and value:
+                return value
+        return None
+
+    def _发(self, code, body, ctype="text/html; charset=utf-8", extra_headers=None):
         b = body if isinstance(body, bytes) else body.encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(b)))
+        for key, value in (extra_headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(b)
 
     def do_GET(self):
         if urlparse(self.path).path in ("/", "/index.html"):
-            self._发(200, 页面)
+            sid = self._会话id()
+            headers = {}
+            if not sid:
+                import uuid
+                sid = uuid.uuid4().hex
+                headers["Set-Cookie"] = f"capse_sid={sid}; Path=/; HttpOnly; SameSite=Lax"
+            self._发(200, 页面, extra_headers=headers)
         else:
             self._发(404, "没有这个页面")
 
@@ -323,7 +352,7 @@ class 处理(BaseHTTPRequestHandler):
         try:
             n = int(self.headers.get("Content-Length") or 0)
             q = json.loads(self.rfile.read(n) or b"{}").get("q", "")
-            结果 = 问(q)
+            结果 = 问(q, self._会话id() or "网页")
         except Exception as e:
             #  ★ 出错【要显示在页面上】,不是悄悄不出结果 ——
             #    那正是这个项目一路在防的"静默"
@@ -342,7 +371,7 @@ def main():
     ap.add_argument("--no-open", action="store_true", help="不自动开浏览器")
     a = ap.parse_args()
     print(f"★ 打开 http://localhost:{a.port}")
-    print("  (Ctrl+C 结束。★ 问过的会话记在内存里 —— 关掉就没了。)")
+    print("  (Ctrl+C 结束。★ 会话按浏览器分开存盘 —— 关掉页面再打开还能接着问。)")
     if not a.no_open:
         threading.Timer(0.6, lambda: webbrowser.open(f"http://localhost:{a.port}")).start()
     HTTPServer(("127.0.0.1", a.port), 处理).serve_forever()

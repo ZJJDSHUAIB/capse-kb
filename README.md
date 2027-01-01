@@ -537,8 +537,14 @@ capse-kb/
 │  ├─ build_search.py          全文索引 + 检索基线
 │  ├─ route.py                 路由(规则版)
 │  ├─ route_llm.py             路由(大模型版)+ 对照
-│  ├─ ask.py                   端到端问答
+│  ├─ ask.py                   端到端问答(编排层;SQL / 检索 / 生成拆在 ask_*.py)
+│  ├─ ask_sql.py               SQL 取数 + 拒答闸
+│  ├─ ask_search.py            检索路
+│  ├─ ask_generate.py          生成层、核验、重试
 │  ├─ llm.py                   大模型接入(标准库实现)
+│  ├─ config.py                .env 与模型配置
+│  ├─ db.py                    SQLite 连接(打开外键)
+│  ├─ bootstrap.py             脚本启动时的 path / UTF-8
 │  │  ── 评估 ──
 │  ├─ make_eval_sheet.py       生成评估集模板(重新生成整个文件,有守卫)
 │  ├─ test_constraints.py      拿非法数据撞库约束
@@ -593,6 +599,9 @@ capse-kb/
 │  └─ agent_eval.py            19 道多轮对话的跑分
 │                              ⚠ 只有 agent_langgraph 需要 requirements-langgraph.txt
 └─ output/figures/             校验用的图
+├─ tests/                      pytest:建库、路由、问答、检索、会话、CLI
+├─ docs/ARCHITECTURE.md        分层与验证方式
+└─ pyproject.toml              依赖、pytest / ruff / mypy 配置
 ```
 
 ---
@@ -714,6 +723,28 @@ capse-kb/
   ```
 - **报告里的硬查有假阳性**:它会把「第 1 名」里的 1 报成"数据里没有的数"
 - **不是有商业价值的产品**,是求职作品。技术实现保持入门级,不堆框架
+
+---
+
+## 开发与验证
+
+架构说明见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
+
+```bash
+pip install -r requirements.txt
+pip install pytest ruff mypy
+
+python tools/build_db.py
+python tools/build_search.py
+
+pytest
+ruff check tools tests
+mypy
+```
+
+默认测试不调用大模型。全量评估仍走 `python tools/score_eval.py`,需要 `CAPSE_LLM_KEY`。
+
+**行为修正:** `python tools/ask.py` 以前会在解析 `--说人话` 时因为未定义变量 `a` 直接崩溃,问答 CLI 整条入口不可用。现在改为读取 `args`,开关按文档生效。
 
 ---
 

@@ -44,7 +44,6 @@ from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-DB       = ROOT / "data" / "processed" / "capse.db"
 VEC      = ROOT / "data" / "processed" / "capse_vectors.npz"
 EVAL_IN  = ROOT / "docs" / "评估集.xlsx"
 RUN_JSON = ROOT / "docs" / "评估集_跑分.json"

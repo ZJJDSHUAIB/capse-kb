@@ -77,7 +77,7 @@ def check(ans, q, hits):
 def main():
     import json
     from check_eval import read_rows
-    con = sqlite3.connect(ROOT / "data" / "processed" / "capse.db")
+    con = sqlite3.connect(DB)
 
     print("=" * 88)
     print("  第 10 课 · 核「某档位第 N 名」这类题(用表核)")

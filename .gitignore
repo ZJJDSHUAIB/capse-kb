@@ -8,6 +8,9 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # ── 原始语料:第三方报告,不进公开仓库 ───────────────────
 # ※ 第一版这里写的是 data/raw/ —— 但 PDF 实际在 data/ 根目录,

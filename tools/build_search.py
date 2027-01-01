@@ -55,7 +55,6 @@ import sys, io, re, json, sqlite3
 from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
-DB        = PROCESSED / "capse.db"
 CHUNKS    = PROCESSED / "capse_chunks.jsonl"
 
 DEFAULT_K = 5

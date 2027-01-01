@@ -160,13 +160,6 @@ def llm_judge(row, got_a):
     return out
 
 
-def _con():
-    global _CON
-    if _CON is None:
-        _CON = sqlite3.connect(DB)
-    return _CON
-
-
 def _chunk_text(cid):
     r = _con().execute("SELECT 文本 FROM chunk WHERE chunk_id=?", (cid,)).fetchone()
     return r[0] if r else ""

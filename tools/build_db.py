@@ -49,8 +49,6 @@ import sys, io, csv, sqlite3
 from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
-DB        = PROCESSED / "capse.db"
-
 # 与 build_meta_table.py 里的 VALID_VERSIONS 一致。
 # 但这里它是【数据库层的守门人】,不是"运行时检查一下"。
 VALID_VERSIONS = ('6+30', '6+31', '7+28')
