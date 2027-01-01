@@ -26,22 +26,23 @@ from paths import DB, PROCESSED
 def _跑(阶段, 问句):
     """在【一个子进程】里跑一句。★ 每个阶段一个进程 —— 那才是"关掉再打开"。"""
     脚本 = r'''
-import sys, sqlite3
+import sys, json
 sys.path.insert(0, r"{tools}")
-from paths import DB
+from db import connect
 from langgraph.checkpoint.sqlite import SqliteSaver
 from agent_langgraph import LG智能体
 
-con = sqlite3.connect(DB)
+con = connect()
 with SqliteSaver.from_conn_string(r"{存档}") as saver:
     a = LG智能体(con, saver=saver, thread_id="张三")
     r = a.问(r"{问句}")
-    print("__结果__" + repr({{
+    print("__结果__" + json.dumps({{
         "结局": r["结局"],
         "参数": list(r["参数"]),
         "说明": r.get("说明") or [],
         "反问": (r.get("反问") or "")[:80],
-    }}))
+    }}, ensure_ascii=False))
+con.close()
 '''.format(tools=str(Path(__file__).parent), 存档=str(存档), 问句=问句)
     r = subprocess.run([sys.executable, "-c", 脚本],
                        capture_output=True, text=True, encoding="utf-8",
@@ -49,7 +50,7 @@ with SqliteSaver.from_conn_string(r"{存档}") as saver:
                        env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     for 行 in (r.stdout or "").split("\n"):
         if 行.startswith("__结果__"):
-            return eval(行[len("__结果__"):])
+            return json.loads(行[len("__结果__"):])
     return {"崩了": (r.stderr or "")[-400:]}
 
 

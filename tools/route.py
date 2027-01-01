@@ -71,6 +71,7 @@ import sys, io, re
 import sqlite3
 from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect
 
 
 # ── 期次 ──────────────────────────────────────────────
@@ -995,7 +996,7 @@ CASES = [
 
 
 def main():
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     airports = load_airports(con)
     indicators = load_indicators(con)
 

@@ -49,7 +49,6 @@ from pathlib import Path
 import fitz
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
-PROCESSED = DATA / "processed"
 OUT       = PROCESSED / "capse_chunks.jsonl"
 
 PERIOD = re.compile(r'CAPSE_(\d{4}Q\d)')

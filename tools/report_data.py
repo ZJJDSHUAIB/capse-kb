@@ -34,6 +34,7 @@ r"""
 import sys, io, sqlite3
 from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect
 
 PERIOD = "2025Q4"
 AIRPORT = "上海浦东国际机场"
@@ -196,5 +197,5 @@ def render(d):
 
 if __name__ == "__main__":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     render(build(con))

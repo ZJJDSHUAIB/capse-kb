@@ -34,6 +34,7 @@ from route import (load_airports, load_indicators, find_periods,
                    find_airport, find_indicator, route)
 import sqlite3
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect
 
 
 INTENT_SYS = """你在给一个民航满意度知识库做路由。
@@ -150,7 +151,7 @@ RULES_MAP = {"SQL": "A", "检索": "B", "判不出": "C", "拒答": "?"}
 
 
 def main():
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     airports = load_airports(con)
     indicators = load_indicators(con)
 

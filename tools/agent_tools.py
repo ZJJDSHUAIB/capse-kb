@@ -40,6 +40,7 @@ import sys, io, re, json
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -1173,7 +1174,7 @@ if __name__ == "__main__" and "--跑工具" in sys.argv:
     from paths import DB
     from route import load_airports, load_indicators
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     ap, ind = load_airports(con), load_indicators(con)
     for q in ("2023Q3和2025Q4的上海浦东，哪个分高",
               "分析上海浦东机场近两期表现，发现明显下降再分析原因",

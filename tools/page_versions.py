@@ -46,6 +46,7 @@ r"""
 """
 import re
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect
 
 PERIOD = re.compile(r'\d{4}Q\d')
 WS = re.compile(r'\s+')
@@ -161,7 +162,7 @@ if __name__ == "__main__":
     import sys, io, sqlite3
     from pathlib import Path
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     print("库里所有跨期的页,各有多少个版本:\n")
     for (pg,) in con.execute(
             "SELECT 页码 FROM chunk GROUP BY 页码 HAVING COUNT(DISTINCT 期次)>1 ORDER BY 页码"):

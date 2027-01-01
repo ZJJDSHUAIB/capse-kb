@@ -24,6 +24,7 @@ from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 
 SCORE = re.compile(r"4\.\d\d")
@@ -79,7 +80,7 @@ def parse(text):
 
 
 def main():
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     print("=" * 84)
     print("  第 10 课 · 分吞吐量级得分表 解析器")
     print("=" * 84)

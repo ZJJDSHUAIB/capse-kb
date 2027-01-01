@@ -54,8 +54,8 @@ r"""
 import sys, io, re, json, sqlite3
 from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect, replace_atomic, temp_path
 
-DB        = PROCESSED / "capse.db"
 CHUNKS    = PROCESSED / "capse_chunks.jsonl"
 
 DEFAULT_K = 5
@@ -89,20 +89,23 @@ MIN_TRIGRAM = 3          # trigram 索引的最小查询长度
 
 
 def build():
-    if DB.exists():
-        DB.unlink()
+    dest = Path(DB)
+    tmp = temp_path(dest)
+    if tmp.exists():
+        tmp.unlink()
     sys.path.insert(0, str(Path(__file__).parent))
     from build_db import build as build_core          # 先建结构化那三张表
-    con, source = build_core()
-
-    con.executescript(SCHEMA)
-    rows = []
-    with open(CHUNKS, encoding='utf-8') as f:
-        for line in f:
-            c = json.loads(line)
-            rows.append((c["chunk_id"], c["期次"], c["页码"],
-                         c["字符数"], c["页类型"], c["文本"]))
-    con.executemany("INSERT INTO chunk VALUES (?,?,?,?,?,?)", rows)
+    con = None
+    try:
+        con, source = build_core(path=tmp, atomic=False)
+        con.executescript(SCHEMA)
+        rows = []
+        with open(CHUNKS, encoding='utf-8') as f:
+            for line in f:
+                c = json.loads(line)
+                rows.append((c["chunk_id"], c["期次"], c["页码"],
+                             c["字符数"], c["页类型"], c["文本"]))
+        con.executemany("INSERT INTO chunk VALUES (?,?,?,?,?,?)", rows)
 
     # ══ ★★★ 2026-09-22 改:索引【只建叙述页】 ═══════════════════
     #
@@ -125,10 +128,19 @@ def build():
     #  ⚠ 为什么不用 'rebuild' 而是手动 INSERT:
     #    rebuild 会【从 content 表全表重建】,做不到"只索引一部分"。
     #    而 external content 模式【允许手动插 rowid】—— 那就够了。
-    con.execute("""INSERT INTO chunk_fts(rowid, 文本)
-                   SELECT rowid, 文本 FROM chunk
-                   WHERE 页类型 NOT LIKE '数据页%'""")
-    con.commit()
+        con.execute("""INSERT INTO chunk_fts(rowid, 文本)
+                       SELECT rowid, 文本 FROM chunk
+                       WHERE 页类型 NOT LIKE '数据页%'""")
+        con.commit()
+        con.close()
+        replace_atomic(tmp, dest)
+    except Exception:
+        if con is not None:
+            con.close()
+        if tmp.exists():
+            tmp.unlink()
+        raise
+    con = connect(dest)
     return con, source, rows
 
 

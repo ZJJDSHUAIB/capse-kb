@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from paths import DB
+from db import connect
 
 
 #  ══════════════════════════════════════════════════════════════════
@@ -323,8 +324,12 @@ def 能直接比(条件, 结果文本, 机场表=None):
     try:
         from route import 量名 as _量名
         from paths import DB as _DB
-        import sqlite3 as _sq
-        _全 = _量名(_sq.connect(_DB))
+        from db import connect
+        _tmp = connect(_DB)
+        try:
+            _全 = _量名(_tmp)
+        finally:
+            _tmp.close()
     except Exception:
         return None
     _提到 = [n for n in _全 if len(n) >= 2 and n in c]
@@ -670,7 +675,7 @@ def main():
     ap.add_argument("--执行", action="store_true",
                     help="真的照计划走一遍,并把每步结果打出来")
     a = ap.parse_args()
-    con = sqlite3.connect(DB)
+    con = connect(DB)
 
     跑 = [(q, "(你给的)") for q in a.问句] or 用例
     print("=" * 78)

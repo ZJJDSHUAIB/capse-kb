@@ -23,7 +23,7 @@ try:
 except Exception:
     pass
 
-from route import (load_airports, load_indicators, route, DB,   # noqa: E402
+from route import (load_airports, load_indicators, route,   # noqa: E402
                    NUMERIC, PROSE, find_indicator, 单值)
 from check_eval import read_rows                              # noqa: E402
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT

@@ -31,6 +31,7 @@ import sys, io, re
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 
 def 干活成了没(结果):
@@ -1028,7 +1029,7 @@ def main():
     from paths import DB
     from agent_tools import 干活类
 
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     a = 智能体(con)
     print("=" * 78)
     print("  连续对话 自检 —— 重点看【第二轮起,参数从哪来】")

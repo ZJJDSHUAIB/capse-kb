@@ -54,7 +54,7 @@ def main():
     from check_eval import read_rows, EVAL_IN
     import sqlite3
 
-    con = sqlite3.connect(ROOT / "data" / "processed" / "capse.db")
+    con = sqlite3.connect(DB)
     rows = read_rows(EVAL_IN)
     gots = json.loads((ROOT / "docs" / "评估集_跑分.json").read_text(encoding="utf-8"))
 

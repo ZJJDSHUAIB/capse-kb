@@ -27,6 +27,7 @@ from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 
 
@@ -146,7 +147,7 @@ def main():
     from report_data import build, DB as RDB
     from llm import chat
 
-    con = sqlite3.connect(RDB)
+    con = connect(RDB)
     d = build(con)
     print("=" * 78)
     print(f"  {d['机场']} {d['期次']} —— 生成 + 硬查")
