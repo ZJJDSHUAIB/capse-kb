@@ -25,7 +25,8 @@ r"""
 ⚠ 没有 .env(大模型 key)时:SQL 和关键词检索那部分【照常能跑】,
   需要大模型的那几步会失败 —— ★ 而失败会【显示在页面上】,不是悄悄不出结果。
 """
-import sys, io, json, sqlite3, argparse, threading, webbrowser
+import sys, io, json, sqlite3, argparse, threading, webbrowser, re, time, uuid
+from collections import OrderedDict
 from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse
@@ -33,8 +34,12 @@ from urllib.parse import urlparse
 sys.path.insert(0, str(Path(__file__).parent))
 from paths import DB, PROCESSED
 
+SID_RE = re.compile(r"^[0-9a-f]{32}$")
+MAX_SESSIONS = 128
+SESSION_TTL_SECONDS = 24 * 60 * 60
+
 _表锁 = threading.Lock()
-_会话们 = {}            #  会话id → (智能体, 该会话自己的锁, 该会话自己的连接)
+_会话们 = OrderedDict()  #  会话id → (智能体, 该会话自己的锁, 该会话自己的连接, 最近访问时间)
 _会话模式 = ""          #  ★ 给页面看的那一句话:这次是存盘还是内存
 _存档 = None
 
@@ -86,6 +91,35 @@ def _建智能体(con, 会话id):
 # ══════════════════════════════════════════════════════════════════
 #  后端:一句话进去,一个"过程"出来
 # ══════════════════════════════════════════════════════════════════
+def _合法会话id(sid):
+    return bool(sid and SID_RE.fullmatch(sid))
+
+
+def _新会话id():
+    return uuid.uuid4().hex
+
+
+def _关掉会话(sid):
+    item = _会话们.pop(sid, None)
+    if item is None:
+        return
+    try:
+        item[2].close()
+    except Exception:
+        pass
+
+
+def _淘汰会话(now):
+    """Drop expired sessions, then LRU-evict if the table is over the cap."""
+    expired = [sid for sid, item in _会话们.items()
+               if now - item[3] > SESSION_TTL_SECONDS]
+    for sid in expired:
+        _关掉会话(sid)
+    while len(_会话们) > MAX_SESSIONS:
+        sid, _item = next(iter(_会话们.items()))
+        _关掉会话(sid)
+
+
 def _拿会话(会话id):
     """Return this browser session's agent and its private lock.
 
@@ -96,17 +130,26 @@ def _拿会话(会话id):
     from db import connect
     from 会话存档 import 存盘
 
+    if not _合法会话id(会话id):
+        raise ValueError("会话 id 必须是 32 位小写十六进制")
+
+    now = time.time()
     with _表锁:
         if _存档 is None:
             _存档 = 存盘(会话存档)
-        if 会话id not in _会话们:
-            con = connect(DB, check_same_thread=False)
-            智能体, _会话模式 = _建智能体(con, 会话id)
-            _会话们[会话id] = (智能体, threading.Lock(), con)
+        _淘汰会话(now)
+        if 会话id in _会话们:
+            智能体, 锁, con, _seen = _会话们.pop(会话id)
+            _会话们[会话id] = (智能体, 锁, con, now)
+            return 智能体, 锁
+        con = connect(DB, check_same_thread=False)
+        智能体, _会话模式 = _建智能体(con, 会话id)
+        _会话们[会话id] = (智能体, threading.Lock(), con, now)
+        _淘汰会话(now)
         return _会话们[会话id][:2]
 
 
-def 问(q, 会话id="网页"):
+def 问(q, 会话id):
     """把 智能体.问() 的结果转成【页面能显示的形状】。"""
     智能体, 锁 = _拿会话(会话id)
     with 锁:
@@ -312,7 +355,7 @@ class 处理(BaseHTTPRequestHandler):
         cookie = self.headers.get("Cookie") or ""
         for part in cookie.split(";"):
             name, _, value = part.strip().partition("=")
-            if name == "capse_sid" and value:
+            if name == "capse_sid" and _合法会话id(value):
                 return value
         return None
 
@@ -331,8 +374,7 @@ class 处理(BaseHTTPRequestHandler):
             sid = self._会话id()
             headers = {}
             if not sid:
-                import uuid
-                sid = uuid.uuid4().hex
+                sid = _新会话id()
                 headers["Set-Cookie"] = f"capse_sid={sid}; Path=/; HttpOnly; SameSite=Lax"
             self._发(200, 页面, extra_headers=headers)
         else:
@@ -349,17 +391,22 @@ class 处理(BaseHTTPRequestHandler):
         #       "cannot access local variable 'q'",而真正的原因没人知道。
         #     ★★ 又是这个项目一路在打的:**一个错误把另一个错误遮住**。
         q = ""
+        headers = {}
+        sid = self._会话id()
+        if not sid:
+            sid = _新会话id()
+            headers["Set-Cookie"] = f"capse_sid={sid}; Path=/; HttpOnly; SameSite=Lax"
         try:
             n = int(self.headers.get("Content-Length") or 0)
             q = json.loads(self.rfile.read(n) or b"{}").get("q", "")
-            结果 = 问(q, self._会话id() or "网页")
+            结果 = 问(q, sid)
         except Exception as e:
             #  ★ 出错【要显示在页面上】,不是悄悄不出结果 ——
             #    那正是这个项目一路在防的"静默"
             结果 = {"结局": "反问", "问": q,
                     "反问": f"⚠ 这一步没跑成:{type(e).__name__}: {e}"}
         self._发(200, json.dumps(结果, ensure_ascii=False),
-                 "application/json; charset=utf-8")
+                 "application/json; charset=utf-8", extra_headers=headers)
 
     def log_message(self, *a):
         pass                              # 别把终端刷满

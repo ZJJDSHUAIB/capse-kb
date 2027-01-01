@@ -53,6 +53,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from paths import DB
+from db import connect
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
@@ -158,13 +159,13 @@ class 会话表:
             #  ★ 对照版:全局一个智能体 + 一把锁 —— 和 serve.py 的行为对齐
             with self._表锁:
                 if self._全局智能体 is None:
-                    con = sqlite3.connect(DB, check_same_thread=False)
+                    con = connect(DB, check_same_thread=False)
                     self._全局智能体 = self._造一个(con, 会话id)
             return self._全局智能体, self._全局锁
 
         with self._表锁:
             if 会话id not in self._表:
-                con = sqlite3.connect(DB, check_same_thread=False)
+                con = connect(DB, check_same_thread=False)
                 #  ★ 这一段会话自己的锁 —— 同一段会话里仍要串行(记忆是有状态的),
                 #    但【不同会话之间不再互相等】。
                 #  ★ 2026-10-03:会话id 【从这里就传下去】——
@@ -310,7 +311,7 @@ def main():
     global _不挪线程池
     _不挪线程池 = a.不挪线程池
     _会话 = 会话表(串行=a.串行)
-    con = sqlite3.connect(DB, check_same_thread=False)
+    con = connect(DB, check_same_thread=False)
     #  ══ ★★★★★ 2026-10-03:这句原来是"装没装 langgraph"决定的 ══
     #  【原来】装得上 → "★ 会话会存盘";装不上 → "⚠ 内存版,关掉就没了"
     #  ★ 而现在【存盘走 tools/会话存档.py(一个 sqlite 小 KV)】——

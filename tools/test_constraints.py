@@ -49,6 +49,7 @@ import sqlite3
 import sys, io
 from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect
 
 
 # ══════════════════════════════════════════════════════════════
@@ -75,7 +76,7 @@ def run():
     if not DB.exists():
         raise SystemExit(f"找不到 {DB} —— 先跑 python tools/build_db.py")
 
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     # ⚠ 坑:SQLite 的外键检查【默认是关的】,必须每个连接手动打开。
     #    不写这一行,"期次不存在"那条约束在本脚本里会假装通过。
     con.execute("PRAGMA foreign_keys = ON")

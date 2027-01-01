@@ -42,8 +42,8 @@ import ask as _ask_mod                                        # noqa: E402  ← 
 from check_eval import (read_rows, answer_numbers, numbers_in,  # noqa: E402
                         explain_missing, EVAL_IN)
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT      # noqa: E402
+from db import connect
 
-_CON = None   # 惰性打开的连接,给证据核对用
 OUT = DOCS / "评估集_跑分.json"
 
 
@@ -316,7 +316,7 @@ _CON = None
 def _con():
     global _CON
     if _CON is None:
-        _CON = sqlite3.connect(DB)
+        _CON = connect(DB)
     return _CON
 
 
@@ -558,7 +558,7 @@ def _走智能体的去向(r):
 
 
 def query_all(rows, 走智能体=False, 走图=False):
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     ap, ind = load_airports(con), load_indicators(con)
     out = []
     for r in rows:

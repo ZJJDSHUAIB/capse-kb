@@ -49,6 +49,7 @@ from build_search import search, searchable, search_multi, search_merged
 from route_llm import judge_intent, rewrite_query, rewrite_query_alt
 from llm import LLMError
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect
 
 # Flags stay on this module: score_eval.py and probe_merge_switch.py set them
 # here (`ask.USE_MERGE = True`). Extracted helpers read them from this module.
@@ -569,7 +570,7 @@ def main():
               f"生成层={'开' if USE_GEN else '关'} "
               f"重试循环={'开' if USE_RETRY else '关'}\n")
 
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     airports = load_airports(con)
     indicators = load_indicators(con)
 

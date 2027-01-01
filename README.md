@@ -598,7 +598,7 @@ capse-kb/
 │  ├─ agent_persist_test.py    ★ 跨进程验收:进程 A 存 → 进程 B 读
 │  └─ agent_eval.py            19 道多轮对话的跑分
 │                              ⚠ 只有 agent_langgraph 需要 requirements-langgraph.txt
-└─ output/figures/             校验用的图
+├─ output/figures/             校验用的图
 ├─ tests/                      pytest:建库、路由、问答、检索、会话、CLI
 ├─ docs/ARCHITECTURE.md        分层与验证方式
 └─ pyproject.toml              依赖、pytest / ruff / mypy 配置

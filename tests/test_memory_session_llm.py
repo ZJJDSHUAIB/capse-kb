@@ -48,9 +48,15 @@ def test_llm_rejects_missing_key(monkeypatch):
 
 
 def test_llm_rejects_non_ascii_placeholder(monkeypatch):
-    monkeypatch.setattr("llm.llm_key", lambda: "sk-换成你自己的")
-    with pytest.raises(LLMError, match="非 ASCII"):
+    secret = "密钥LEAKTEST值XYZ987"
+    monkeypatch.setattr("llm.llm_key", lambda: secret)
+    with pytest.raises(LLMError, match="非 ASCII") as caught:
         chat("只回一个字")
+    message = str(caught.value)
+    assert secret not in message
+    for size in range(4, len(secret) + 1):
+        for start in range(0, len(secret) - size + 1):
+            assert secret[start:start + size] not in message
 
 
 def test_placeholder_in_example_env_is_ascii():

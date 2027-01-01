@@ -31,6 +31,7 @@ from paths import DB, DOCS
 
 #  题集在 docs/ 下 —— 它是【真相源】,不该放在 tools/ 里和工具混着
 sys.path.insert(0, str(DOCS))
+from db import connect
 from agent_评估集 import CASES, check as 题集自检    # noqa: E402
 
 
@@ -188,7 +189,7 @@ def main():
         return
 
     from agent import 智能体
-    con = sqlite3.connect(DB)
+    con = connect(DB)
 
     用例 = [c for c in CASES if c["编号"].startswith(args.only)] if args.only else CASES
     print("=" * 78)

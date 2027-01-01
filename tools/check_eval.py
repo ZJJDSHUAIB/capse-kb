@@ -41,6 +41,7 @@ r"""
 import sys, io, re, sqlite3, argparse
 from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect
 
 EVAL_IN  = DOCS / "评估集.xlsx"
 EVAL_OUT = DOCS / "评估集_结果.xlsx"
@@ -652,7 +653,7 @@ def main():
     ap.add_argument("--out", dest="out", default=str(EVAL_OUT))
     args = ap.parse_args()
 
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     load_vocab(con)
     if args.selftest:
         selftest(con)

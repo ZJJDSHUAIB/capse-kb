@@ -41,6 +41,7 @@ import sys, io, re
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 
 #  ★ 指代词:这些字一出现,就说明这一句在【指上文】,而不是独立的一句
@@ -450,7 +451,7 @@ def main():
     from paths import DB
     from agent_tools import run_tools
 
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     s = 会话(con)          # ★ 传 con —— 和智能体里一致
     print("=" * 78)
     print("  会话记忆 自检")

@@ -48,6 +48,7 @@ r"""
 import sys, io, csv, sqlite3
 from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
+from db import connect, replace_atomic, temp_path
 
 # 与 build_meta_table.py 里的 VALID_VERSIONS 一致。
 # 但这里它是【数据库层的守门人】,不是"运行时检查一下"。
@@ -116,35 +117,55 @@ def read_csv(name):
         return list(csv.DictReader(f))
 
 
-def build():
-    if DB.exists():
-        DB.unlink()                       # 每次重建,保证可复现
-    con = sqlite3.connect(DB)
-    con.executescript(SCHEMA)
+def build(path=None, *, atomic=True):
+    """Rebuild structured tables.
 
-    meta = read_csv("capse_meta.csv")
-    con.executemany(
-        "INSERT INTO meta VALUES (?,?,?,?,?,?)",
-        [(r['期次'], int(r['样本量']), int(r['机场数']),
-          int(r['一级指标数']), int(r['二级指标数']), r['口径版本']) for r in meta])
+    Writes a sibling temp file and swaps it into place only after the new
+    database is complete, so a mid-build failure leaves the previous
+    capse.db untouched.
+    """
+    dest = Path(path) if path is not None else Path(DB)
+    target = temp_path(dest) if atomic else dest
+    if target.exists():
+        target.unlink()
+    con = connect(target)
+    try:
+        con.executescript(SCHEMA)
 
-    scores = read_csv("capse_scores.csv")
-    con.executemany("INSERT INTO 综合得分 VALUES (?,?,?,?)",
-                    [(r['期次'], r['机场'], float(r['得分']), r.get('来源chunk'))
-                     for r in scores])
+        meta = read_csv("capse_meta.csv")
+        con.executemany(
+            "INSERT INTO meta VALUES (?,?,?,?,?,?)",
+            [(r['期次'], int(r['样本量']), int(r['机场数']),
+              int(r['一级指标数']), int(r['二级指标数']), r['口径版本']) for r in meta])
 
-    tiers = read_csv("capse_tiers.csv")
-    con.executemany("INSERT INTO 机场分档 VALUES (?,?,?,?,?)",
-                    [(r['期次'], r['机场'], r['档位'], float(r['行业平均']), r['来源chunk'])
-                     for r in tiers])
+        scores = read_csv("capse_scores.csv")
+        con.executemany("INSERT INTO 综合得分 VALUES (?,?,?,?)",
+                        [(r['期次'], r['机场'], float(r['得分']), r.get('来源chunk'))
+                         for r in scores])
 
-    inds = read_csv("capse_indicators.csv")
-    con.executemany("INSERT INTO 指标得分 VALUES (?,?,?,?,?)",
-                    [(r['期次'], r['指标'], r['机场'], float(r['得分']), r.get('来源chunk'))
-                     for r in inds])
+        tiers = read_csv("capse_tiers.csv")
+        con.executemany("INSERT INTO 机场分档 VALUES (?,?,?,?,?)",
+                        [(r['期次'], r['机场'], r['档位'], float(r['行业平均']), r['来源chunk'])
+                         for r in tiers])
 
-    con.commit()
-    return con, {"meta": meta, "综合得分": scores, "指标得分": inds, "机场分档": tiers}
+        inds = read_csv("capse_indicators.csv")
+        con.executemany("INSERT INTO 指标得分 VALUES (?,?,?,?,?)",
+                        [(r['期次'], r['指标'], r['机场'], float(r['得分']), r.get('来源chunk'))
+                         for r in inds])
+
+        con.commit()
+    except Exception:
+        con.close()
+        if target.exists() and target != dest:
+            target.unlink()
+        raise
+
+    source = {"meta": meta, "综合得分": scores, "指标得分": inds, "机场分档": tiers}
+    if atomic:
+        con.close()
+        replace_atomic(target, dest)
+        con = connect(dest)
+    return con, source
 
 
 def check(con, source):

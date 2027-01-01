@@ -28,6 +28,7 @@ from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 
 PROMPT = """你在给一份机场满意度报告写【第 5 节:结论与建议】。
@@ -79,7 +80,7 @@ def main():
     from report_gen import collect_numbers, NUM
     from llm import chat
 
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     d = build(con)
     print("=" * 78)
     print(f"  {d['机场']} {d['期次']} · 第 5 节:结论与建议")

@@ -44,7 +44,7 @@ the `ask` module because evaluation scripts set them there.
 - Structured tables are rebuilt from `data/processed/capse_*.csv`.
 - Narrative chunks come from `data/processed/capse_chunks.jsonl`.
 - `capse.db` and vector files are derived and gitignored.
-- Answer objects keep the fields `问题 / 去向 / 答案 / 来源 / 标注 / 警告`.
+- Answer objects keep the fields `问题 / 去向 / 答案 / 来源 / 标注 / 备注 / 警告`.
 
 ## How to verify
 

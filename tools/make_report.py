@@ -30,6 +30,7 @@ from pathlib import Path
 from paths import ROOT, DATA, PROCESSED, DOCS, DB, OUTPUT
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 OUT_DIR = DOCS / "报告"
 AIRPORT = "上海浦东国际机场"
@@ -111,7 +112,7 @@ def render(d, body, sec5, bad1, bad5):
 
 
 def main():
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     print(f"生成报告:{AIRPORT} {PERIOD}")
     d, body, sec5, bad1, bad5 = gen(con)
     md = render(d, body, sec5, bad1, bad5)

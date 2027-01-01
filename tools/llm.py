@@ -99,7 +99,7 @@ def chat(prompt, system=None, max_tokens=300, temperature=0):
         raise LLMError(
             "CAPSE_LLM_KEY 里有非 ASCII 字符 —— 多半是 .env.example 里那个占位符"
             "没换成真 key。\n"
-            f"      现在读到的是:{key[:16]}…\n"
+            f"      当前 key 长度:{len(key)}\n"
             "      → 打开 .env,把这一行换成你自己的 API key。\n"
             "      (★ 顺带说:如果不加这道检查,你会收到的报错是"
             "『latin-1 codec can't encode…』—— 那个错完全看不出和 key 有关。)")

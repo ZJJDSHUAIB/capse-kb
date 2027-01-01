@@ -23,6 +23,7 @@ import sys, io
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 from graph import 图
 from agent_tools import 干活类
 
@@ -249,7 +250,7 @@ def main():
     from agent import 智能体
     from agent_graph import 图智能体
 
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     甲 = 智能体(con)          # 手写 if 那版
     乙 = 图智能体(con)        # 图那版
 

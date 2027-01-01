@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import TypedDict, Any
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 from langgraph.graph import StateGraph, START, END
 from agent_graph import 图智能体
@@ -183,7 +184,7 @@ def main():
     from agent_graph import 图智能体
     from agent_langgraph import LG智能体
 
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     甲 = 智能体(con)
     乙 = 图智能体(con)
     #  ⚠⚠ 2026-09-23:丙【要给它一个 checkpointer】——

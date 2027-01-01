@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from paths import DB
+from db import connect
 
 
 def 打印(r):
@@ -65,7 +66,7 @@ def 打印(r):
 
 
 def main():
-    con = sqlite3.connect(DB)
+    con = connect(DB)
     from agent import 智能体
     a = 智能体(con)
 

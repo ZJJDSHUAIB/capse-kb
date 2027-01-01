@@ -34,6 +34,7 @@ import sys, io, re, json
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from db import connect
 
 
 #  ══════════════════════════════════════════════════════════════════
@@ -238,7 +239,7 @@ if __name__ == "__main__":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
     import sqlite3
     from paths import DB
-    con = sqlite3.connect(DB)
+    con = connect(DB)
 
     print("=" * 78)
     print("  校验层 自检 —— ★ 大模型编的东西,能不能被拦住")
